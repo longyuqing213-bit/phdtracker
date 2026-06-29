@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhD Time Tracker</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: #f5f4f0;
+    color: #37352f;
+    min-height: 100vh;
+    display: flex;
+    gap: 0;
+  }
+
+  /* ── LEFT PANEL ── */
+  .left {
+    width: 260px;
+    min-width: 260px;
+    background: #fff;
+    border-right: 1px solid #e8e7e3;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* Timer block */
+  .timer-block {}
+  .timer-big {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #37352f;
+    margin-bottom: 6px;
+  }
+  .timer-big span { font-size: 13px; font-weight: 400; color: #9b9b97; margin-left: 4px; }
+  .progress-bar-wrap {
+    height: 6px;
+    background: #e8e7e3;
+    border-radius: 3px;
+    margin-bottom: 4px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: #4d9375;
+    border-radius: 3px;
+    transition: width 1s linear;
+  }
+  .progress-label {
+    font-size: 11px;
+    color: #9b9b97;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Category tabs */
+  .cat-tabs {
+    display: flex;
+    background: #f0efeb;
+    border-radius: 8px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .cat-tab {
+    flex: 1;
+    text-align: center;
+    padding: 6px 0;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #9b9b97;
+    transition: all .15s;
+    user-select: none;
+  }
+  .cat-tab.active {
+    background: #fff;
+    color: #37352f;
+    font-weight: 500;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+
+  /* Task input */
+  .task-input {
+    width: 100%;
+    border: 1px solid #e8e7e3;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #37352f;
+    background: #fafaf8;
+    outline: none;
+    font-family: inherit;
+  }
+  .task-input::placeholder { color: #c2c1bd; }
+  .task-input:focus { border-color: #4d9375; background: #fff; }
+
+  /* Selects row */
+  .selects-row { display: flex; gap: 8px; }
+  .sel-wrap {
+    flex: 1;
+    position: relative;
+  }
+  .sel-wrap select {
+    width: 100%;
+    border: 1px solid #e8e7e3;
+    border-radius: 8px;
+    padding: 7px 28px 7px 10px;
+    font-size: 12px;
+    color: #37352f;
+    background: #fafaf8;
+    appearance: none;
+    cursor: pointer;
+    font-family: inherit;
+    outline: none;
+  }
+  .sel-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 10px;
+    color: #9b9b97;
+    pointer-events: none;
+  }
+
+  /* Current task chip */
+  .current-chip {
+    background: #f0efeb;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chip-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #4d9375;
+    flex-shrink: 0;
+  }
+  .chip-name { font-size: 13px; font-weight: 500; flex: 1; }
+  .chip-count { font-size: 11px; color: #9b9b97; }
+
+  /* Start button */
+  .start-btn {
+    width: 100%;
+    background: #4d9375;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 0;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background .15s;
+    font-family: inherit;
+  }
+  .start-btn:hover { background: #3d7a62; }
+  .start-btn.running { background: #e03e3e; }
+  .start-btn.running:hover { background: #c73333; }
+  .btn-icon { font-size: 13px; }
+
+  /* Divider */
+  .divider { height: 1px; background: #f0efeb; margin: 0 -16px; }
+
+  /* Sleep block */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #9b9b97;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .section-label .badge {
+    font-size: 11px;
+    font-weight: 500;
+    color: #37352f;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .sleep-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .sleep-col { flex: 1; }
+  .sleep-sub { font-size: 11px; color: #9b9b97; margin-bottom: 4px; }
+  .time-input-wrap {
+    display: flex;
+    align-items: center;
+    border: 1px solid #e8e7e3;
+    border-radius: 8px;
+    padding: 7px 10px;
+    background: #fafaf8;
+    gap: 6px;
+  }
+  .time-input-wrap input {
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    color: #37352f;
+    width: 48px;
+    outline: none;
+    font-family: inherit;
+  }
+  .time-icon { font-size: 13px; color: #9b9b97; }
+
+  /* Food & exercise row */
+  .fe-row { display: flex; gap: 8px; }
+  .fe-col { flex: 1; }
+  .fe-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .fe-title { font-size: 12px; font-weight: 500; }
+  .fe-count { font-size: 11px; color: #9b9b97; }
+  .fe-select {
+    width: 100%;
+    border: 1px solid #e8e7e3;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    background: #fafaf8;
+    font-family: inherit;
+    color: #37352f;
+    outline: none;
+    appearance: none;
+    margin-bottom: 6px;
+  }
+  .fe-input {
+    width: 100%;
+    border: 1px solid #e8e7e3;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    background: #fafaf8;
+    font-family: inherit;
+    color: #37352f;
+    outline: none;
+    margin-bottom: 6px;
+  }
+  .fe-input::placeholder { color: #c2c1bd; }
+  .add-btn {
+    width: 100%;
+    background: #f0efeb;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 0;
+    font-size: 13px;
+    color: #37352f;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .12s;
+  }
+  .add-btn:hover { background: #e8e7e3; }
+
+  /* ── CENTER PANEL ── */
+  .center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  /* Weekly summary */
+  .weekly-bar {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px 20px;
+    border: 1px solid #e8e7e3;
+  }
+  .weekly-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .weekly-total { font-size: 22px; font-weight: 700; }
+  .weekly-sub { font-size: 12px; color: #9b9b97; }
+  .weekly-progress {
+    height: 8px;
+    background: #e8e7e3;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .weekly-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4d9375, #6bb89a);
+    border-radius: 4px;
+    width: 53%;
+  }
+  .weekly-days {
+    display: flex;
+    gap: 8px;
+  }
+  .day-chip {
+    flex: 1;
+    text-align: center;
+    padding: 8px 4px;
+    border-radius: 8px;
+    background: #f0efeb;
+    font-size: 11px;
+  }
+  .day-chip.today { background: #4d9375; color: #fff; }
+  .day-chip .day-label { color: inherit; opacity: .7; margin-bottom: 3px; }
+  .day-chip.today .day-label { opacity: .85; }
+  .day-chip .day-time { font-weight: 600; font-size: 12px; }
+  .day-chip .day-check { font-size: 10px; margin-top: 2px; opacity: .6; }
+
+  /* Timeline */
+  .timeline-wrap {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e8e7e3;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .timeline-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0efeb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .timeline-title { font-size: 13px; font-weight: 500; }
+  .tl-btns { display: flex; gap: 6px; }
+  .tl-btn {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #e8e7e3;
+    background: #fff;
+    cursor: pointer;
+    color: #9b9b97;
+    font-family: inherit;
+  }
+  .tl-btn.active { background: #37352f; color: #fff; border-color: #37352f; }
+
+  .timeline-body {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    padding: 8px 0;
+  }
+  .tl-times {
+    width: 44px;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+  .tl-hour {
+    height: 60px;
+    font-size: 10px;
+    color: #c2c1bd;
+    text-align: right;
+    padding-right: 8px;
+    padding-top: 2px;
+  }
+  .tl-events {
+    flex: 1;
+    position: relative;
+    border-left: 1px solid #f0efeb;
+  }
+  .tl-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    background: #f0efeb;
+  }
+  .tl-event {
+    position: absolute;
+    left: 4px; right: 8px;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    overflow: hidden;
+  }
+  .tl-event .ev-title { font-weight: 600; }
+  .tl-event .ev-sub { opacity: .75; font-size: 10px; margin-top: 1px; }
+
+  .ev-research { background: #fde8e4; color: #c24b35; }
+  .ev-training { background: #e8f0fe; color: #3b5bdb; }
+  .ev-reading  { background: #e8faf2; color: #2d8a5e; }
+  .ev-social   { background: #f3f0ff; color: #6741d9; }
+
+  /* NOW line */
+  .tl-now {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: #e03e3e;
+    z-index: 10;
+  }
+  .tl-now::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #e03e3e;
+  }
+
+  /* ── RIGHT PANEL ── */
+  .right {
+    width: 230px;
+    min-width: 230px;
+    background: #fff;
+    border-left: 1px solid #e8e7e3;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Activity feed */
+  .feed-label { font-size: 11px; font-weight: 600; color: #9b9b97; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .feed-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0efeb;
+  }
+  .feed-item:last-child { border-bottom: none; }
+  .feed-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .fd-green  { background: #4d9375; }
+  .fd-orange { background: #f08c4b; }
+  .fd-gray   { background: #c2c1bd; }
+  .feed-content { flex: 1; min-width: 0; }
+  .feed-name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .feed-desc { font-size: 11px; color: #9b9b97; margin-top: 1px; }
+  .feed-time { font-size: 11px; color: #9b9b97; flex-shrink: 0; }
+
+  /* Warning card */
+  .warn-card {
+    background: #fff8f0;
+    border: 1px solid #fde8cc;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 4px;
+  }
+  .warn-title { font-size: 12px; font-weight: 600; color: #d9730d; margin-bottom: 6px; }
+  .warn-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 5px 0;
+    border-bottom: 1px solid #fde8cc;
+  }
+  .warn-item:last-child { border-bottom: none; }
+  .warn-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .warn-text { font-size: 11px; color: #37352f; }
+  .warn-sub  { font-size: 10px; color: #9b9b97; margin-top: 1px; }
+
+  /* Donut chart */
+  .donut-section {}
+  .donut-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 12px 0 8px;
+    position: relative;
+  }
+  .donut-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    text-align: center;
+  }
+  .donut-center-big { font-size: 18px; font-weight: 700; }
+  .donut-center-sub { font-size: 10px; color: #9b9b97; }
+  .donut-legend { display: flex; flex-direction: column; gap: 4px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #9b9b97; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { flex: 1; }
+  .legend-pct { font-weight: 500; color: #37352f; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════ LEFT ════════════════ -->
+<div class="left">
+
+  <!-- Timer -->
+  <div class="timer-block">
+    <div class="timer-big" id="timerDisplay">0H 0MIN <span>37% · 目标 4H</span></div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="timerBar" style="width:0%"></div>
+    </div>
+    <div class="progress-label">
+      <span id="timerPct">0%</span>
+      <span>目标 4H</span>
+    </div>
+  </div>
+
+  <!-- Category tabs -->
+  <div class="cat-tabs">
+    <div class="cat-tab active" onclick="setCategory('科研',this)">🔬 科研</div>
+    <div class="cat-tab" onclick="setCategory('生活',this)">🌿 生活</div>
+  </div>
+
+  <!-- Task input -->
+  <input class="task-input" type="text" id="taskName" placeholder="任务名称（点下方快速填入，或手动输入）">
+
+  <!-- Project & subcategory selects -->
+  <div class="selects-row">
+    <div class="sel-wrap">
+      <select id="projectSel">
+        <option>科研项目</option>
+        <option>论文写作</option>
+        <option>文献阅读</option>
+        <option>实验</option>
+      </select>
+    </div>
+    <div class="sel-wrap">
+      <select id="subSel">
+        <option>探索学习</option>
+        <option>深度工作</option>
+        <option>组会</option>
+        <option>其他</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Current task -->
+  <div class="current-chip" id="currentChip">
+    <div class="chip-dot"></div>
+    <div class="chip-name" id="chipName">Paper Reading</div>
+    <div class="chip-count" id="chipCount">本月已读 5 篇</div>
+  </div>
+
+  <!-- Start button -->
+  <button class="start-btn" id="startBtn" onclick="toggleTimer()">
+    <span class="btn-icon" id="btnIcon">▶</span>
+    <span id="btnText">开始专注</span>
+  </button>
+
+  <div class="divider"></div>
+
+  <!-- Sleep -->
+  <div>
+    <div class="section-label">
+      <span>🌙 睡眠记录</span>
+      <span class="badge" id="sleepBadge">睡眠 —</span>
+    </div>
+    <div class="sleep-row">
+      <div class="sleep-col">
+        <div class="sleep-sub">就寝</div>
+        <div class="time-input-wrap">
+          <input type="time" id="bedtime" value="00:40" onchange="calcSleep()">
+          <span class="time-icon">🌙</span>
+        </div>
+      </div>
+      <div class="sleep-col">
+        <div class="sleep-sub">起床</div>
+        <div class="time-input-wrap">
+          <input type="time" id="waketime" value="08:00" onchange="calcSleep()">
+          <span class="time-icon">☀️</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Food & Exercise -->
+  <div class="fe-row">
+    <div class="fe-col">
+      <div class="fe-header">
+        <span class="fe-title">🍽 饮食</span>
+        <span class="fe-count" id="mealCount">1 条</span>
+      </div>
+      <select class="fe-select" id="mealType">
+        <option>🇨🇳 早餐</option>
+        <option>☀️ 午餐</option>
+        <option>🌙 晚餐</option>
+        <option>🍎 加餐</option>
+      </select>
+      <input class="fe-input" type="text" id="mealNote" placeholder="吃了什么">
+      <button class="add-btn" onclick="addMeal()">添加</button>
+    </div>
+    <div class="fe-col">
+      <div class="fe-header">
+        <span class="fe-title">🏃 运动</span>
+        <span class="fe-count" id="exCount">—</span>
+      </div>
+      <select class="fe-select" id="exType">
+        <option>入 跑步</option>
+        <option>🏋️ 力量</option>
+        <option>🧘 瑜伽</option>
+        <option>🚲 骑车</option>
+      </select>
+      <input class="fe-input" type="number" id="exMins" placeholder="时长（分钟）">
+      <button class="add-btn" onclick="addExercise()">添加</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════ CENTER ════════════════ -->
+<div class="center">
+
+  <!-- Weekly bar -->
+  <div class="weekly-bar">
+    <div class="weekly-top">
+      <div>
+        <div class="weekly-total" id="weeklyTotal">0H 0MIN</div>
+        <div class="weekly-sub">本周科研时间</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:20px;font-weight:700;color:#4d9375" id="weeklyPct">0%</div>
+        <div class="weekly-sub">目标 28h</div>
+      </div>
+    </div>
+    <div class="weekly-progress"><div class="weekly-fill" id="weeklyBar" style="width:0%"></div></div>
+    <div class="weekly-days" id="weekDays"></div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="timeline-wrap">
+    <div class="timeline-header">
+      <span class="timeline-title">今日时间轴</span>
+      <div class="tl-btns">
+        <button class="tl-btn" onclick="addManual()">✎ 手动补录</button>
+        <button class="tl-btn active">🔬 科研</button>
+        <button class="tl-btn" onclick="this.classList.toggle('active')">🌿 生活</button>
+      </div>
+    </div>
+    <div class="timeline-body">
+      <div class="tl-times" id="tlTimes"></div>
+      <div class="tl-events" id="tlEvents"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════ RIGHT ════════════════ -->
+<div class="right">
+
+  <!-- Activity feed -->
+  <div>
+    <div class="feed-label">🔔 科研动态</div>
+    <div id="feedList">
+      <div class="feed-item">
+        <div class="feed-dot fd-green"></div>
+        <div class="feed-content">
+          <div class="feed-name">论文阅读</div>
+          <div class="feed-desc">今天 · 0h 0min</div>
+        </div>
+        <div class="feed-time">—</div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot fd-orange"></div>
+        <div class="feed-content">
+          <div class="feed-name">文献库</div>
+          <div class="feed-desc">5天前 · 共 0 篇</div>
+        </div>
+        <div class="feed-time"></div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot fd-gray"></div>
+        <div class="feed-content">
+          <div class="feed-name">研究日志</div>
+          <div class="feed-desc">暂无记录</div>
+        </div>
+        <div class="feed-time"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warning card -->
+  <div class="warn-card">
+    <div class="warn-title">⚠️ 长期未动，该起来了</div>
+    <div class="warn-item">
+      <div class="warn-dot" style="background:#f08c4b"></div>
+      <div>
+        <div class="warn-text">科研项目待更新</div>
+        <div class="warn-sub">上次进展 3 天前</div>
+      </div>
+    </div>
+    <div class="warn-item">
+      <div class="warn-dot" style="background:#e03e3e"></div>
+      <div>
+        <div class="warn-text">Idea 灵感库待评估</div>
+        <div class="warn-sub">有 0 条待处理</div>
+      </div>
+    </div>
+    <div class="warn-item">
+      <div class="warn-dot" style="background:#4d9375"></div>
+      <div>
+        <div class="warn-text">写作输出库</div>
+        <div class="warn-sub">暂无进行中论文</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Donut chart -->
+  <div class="donut-section">
+    <div class="feed-label">📊 项目时间分布</div>
+    <div class="donut-wrap">
+      <svg width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="46" fill="none" stroke="#e8e7e3" stroke-width="18"/>
+        <circle id="donut1" cx="60" cy="60" r="46" fill="none" stroke="#4d9375" stroke-width="18"
+          stroke-dasharray="0 289" stroke-linecap="butt" transform="rotate(-90 60 60)"/>
+        <circle id="donut2" cx="60" cy="60" r="46" fill="none" stroke="#f08c4b" stroke-width="18"
+          stroke-dasharray="0 289" stroke-linecap="butt" transform="rotate(-90 60 60)"/>
+        <circle id="donut3" cx="60" cy="60" r="46" fill="none" stroke="#6b98d4" stroke-width="18"
+          stroke-dasharray="0 289" stroke-linecap="butt" transform="rotate(-90 60 60)"/>
+      </svg>
+      <div class="donut-center">
+        <div class="donut-center-big" id="donutMain">0H</div>
+        <div class="donut-center-sub">今日共</div>
+      </div>
+    </div>
+    <div class="donut-legend" id="donutLegend">
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#4d9375"></div>
+        <div class="legend-name">科研项目</div>
+        <div class="legend-pct">—</div>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#f08c4b"></div>
+        <div class="legend-name">探索学习</div>
+        <div class="legend-pct">—</div>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#6b98d4"></div>
+        <div class="legend-name">文献阅读</div>
+        <div class="legend-pct">—</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ──
+let timerInterval = null;
+let running = false;
+let elapsedSec = 0;
+const GOAL_SEC = 4 * 3600;
+let currentCategory = '科研';
+
+// Sessions stored: {name, category, start, end (ms), color}
+let sessions = JSON.parse(localStorage.getItem('phd_sessions') || '[]');
+let meals = JSON.parse(localStorage.getItem('phd_meals') || '["早餐"]');
+let exercises = JSON.parse(localStorage.getItem('phd_exercises') || '[]');
+
+// ── Timer ──
+function toggleTimer() {
+  if (!running) {
+    running = true;
+    const taskName = document.getElementById('taskName').value || document.getElementById('chipName').textContent;
+    sessions.push({ name: taskName, category: currentCategory, start: Date.now(), end: null, color: currentCategory === '科研' ? '#fde8e4' : '#e8faf2' });
+    timerInterval = setInterval(() => {
+      elapsedSec++;
+      updateTimerDisplay();
+      renderTimeline();
+      updateDonut();
+    }, 1000);
+    document.getElementById('startBtn').classList.add('running');
+    document.getElementById('btnText').textContent = '暂停专注';
+    document.getElementById('btnIcon').textContent = '⏸';
+  } else {
+    running = false;
+    clearInterval(timerInterval);
+    if (sessions.length > 0 && !sessions[sessions.length-1].end) {
+      sessions[sessions.length-1].end = Date.now();
+    }
+    saveData();
+    document.getElementById('startBtn').classList.remove('running');
+    document.getElementById('btnText').textContent = '开始专注';
+    document.getElementById('btnIcon').textContent = '▶';
+  }
+}
+
+function updateTimerDisplay() {
+  const h = Math.floor(elapsedSec / 3600);
+  const m = Math.floor((elapsedSec % 3600) / 60);
+  const pct = Math.min(100, Math.round(elapsedSec / GOAL_SEC * 100));
+  document.getElementById('timerDisplay').innerHTML = `${h}H ${m}MIN <span>${pct}% · 目标 4H</span>`;
+  document.getElementById('timerBar').style.width = pct + '%';
+  document.getElementById('timerPct').textContent = pct + '%';
+  document.getElementById('donutMain').textContent = h + 'H ' + m + 'M';
+  updateWeeklyTotal();
+}
+
+function setCategory(cat, el) {
+  currentCategory = cat;
+  document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Sleep ──
+function calcSleep() {
+  const bed = document.getElementById('bedtime').value;
+  const wake = document.getElementById('waketime').value;
+  if (!bed || !wake) return;
+  const [bh, bm] = bed.split(':').map(Number);
+  const [wh, wm] = wake.split(':').map(Number);
+  let diff = (wh * 60 + wm) - (bh * 60 + bm);
+  if (diff < 0) diff += 1440;
+  const hours = (diff / 60).toFixed(1);
+  document.getElementById('sleepBadge').textContent = `睡眠 ${hours}h`;
+}
+calcSleep();
+
+// ── Meals & Exercise ──
+function addMeal() {
+  const type = document.getElementById('mealType').value;
+  const note = document.getElementById('mealNote').value;
+  meals.push(type + (note ? ': ' + note : ''));
+  document.getElementById('mealCount').textContent = meals.length + ' 条';
+  document.getElementById('mealNote').value = '';
+  saveData();
+}
+
+function addExercise() {
+  const type = document.getElementById('exType').value;
+  const mins = document.getElementById('exMins').value;
+  if (!mins) return;
+  exercises.push({ type, mins: parseInt(mins) });
+  const total = exercises.reduce((a,b) => a + b.mins, 0);
+  document.getElementById('exCount').textContent = total + 'min';
+  document.getElementById('exMins').value = '';
+  saveData();
+}
+
+// ── Weekly days ──
+function renderWeekDays() {
+  const days = ['周一','周二','周三','周四','周五','周六','周日'];
+  const today = new Date().getDay();
+  const todayIdx = today === 0 ? 6 : today - 1;
+  const container = document.getElementById('weekDays');
+  const now = new Date();
+  container.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - todayIdx + i);
+    const label = d.getMonth()+1 + '/' + d.getDate();
+    const isToday = i === todayIdx;
+    const isPast = i < todayIdx;
+    const chip = document.createElement('div');
+    chip.className = 'day-chip' + (isToday ? ' today' : '');
+    const timeStr = isToday ? (Math.floor(elapsedSec/3600) + 'h' + Math.floor((elapsedSec%3600)/60) + 'm') : (isPast ? '—' : '—');
+    chip.innerHTML = `<div class="day-label">${label}</div><div class="day-time">${timeStr}</div><div class="day-check">${isPast ? '' : (isToday && elapsedSec > 0 ? '✓' : '')}</div>`;
+    container.appendChild(chip);
+  }
+}
+
+function updateWeeklyTotal() {
+  const h = Math.floor(elapsedSec / 3600);
+  const m = Math.floor((elapsedSec % 3600) / 60);
+  const pct = Math.min(100, Math.round(elapsedSec / (28*3600) * 100));
+  document.getElementById('weeklyTotal').textContent = h + 'H ' + m + 'MIN';
+  document.getElementById('weeklyPct').textContent = pct + '%';
+  document.getElementById('weeklyBar').style.width = pct + '%';
+  renderWeekDays();
+}
+
+// ── Timeline ──
+const START_HOUR = 7;
+const END_HOUR = 22;
+const HOURS = END_HOUR - START_HOUR;
+const PX_PER_HOUR = 60;
+
+function renderTimeline() {
+  const timesEl = document.getElementById('tlTimes');
+  const eventsEl = document.getElementById('tlEvents');
+  const totalH = HOURS * PX_PER_HOUR;
+
+  // Hours
+  timesEl.innerHTML = '';
+  for (let h = START_HOUR; h <= END_HOUR; h++) {
+    const d = document.createElement('div');
+    d.className = 'tl-hour';
+    d.textContent = h + ':00';
+    timesEl.appendChild(d);
+  }
+  eventsEl.style.height = totalH + 'px';
+  eventsEl.style.position = 'relative';
+
+  // Grid lines
+  eventsEl.innerHTML = '';
+  for (let h = 0; h <= HOURS; h++) {
+    const line = document.createElement('div');
+    line.className = 'tl-line';
+    line.style.top = (h * PX_PER_HOUR) + 'px';
+    eventsEl.appendChild(line);
+  }
+
+  // Now line
+  const now = new Date();
+  const nowH = now.getHours() + now.getMinutes() / 60;
+  if (nowH >= START_HOUR && nowH <= END_HOUR) {
+    const nowLine = document.createElement('div');
+    nowLine.className = 'tl-now';
+    nowLine.style.top = ((nowH - START_HOUR) * PX_PER_HOUR) + 'px';
+    eventsEl.appendChild(nowLine);
+  }
+
+  // Events
+  const allSessions = [...sessions];
+  if (running && allSessions.length > 0 && !allSessions[allSessions.length-1].end) {
+    allSessions[allSessions.length-1] = { ...allSessions[allSessions.length-1], end: Date.now() };
+  }
+
+  const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+  allSessions.filter(s => s.end && s.start >= todayStart.getTime()).forEach(s => {
+    const sDate = new Date(s.start);
+    const eDate = new Date(s.end);
+    const sH = sDate.getHours() + sDate.getMinutes() / 60;
+    const eH = eDate.getHours() + eDate.getMinutes() / 60;
+    if (eH < START_HOUR || sH > END_HOUR) return;
+    const top = Math.max(0, (sH - START_HOUR)) * PX_PER_HOUR;
+    const height = Math.max(18, (Math.min(eH, END_HOUR) - Math.max(sH, START_HOUR)) * PX_PER_HOUR);
+    const ev = document.createElement('div');
+    ev.className = 'tl-event ' + (s.category === '生活' ? 'ev-reading' : 'ev-research');
+    ev.style.top = top + 'px';
+    ev.style.height = height + 'px';
+    const mins = Math.round((s.end - s.start) / 60000);
+    ev.innerHTML = `<div class="ev-title">${s.name}</div><div class="ev-sub">${s.category} · ${mins}min</div>`;
+    eventsEl.appendChild(ev);
+  });
+}
+
+// ── Donut ──
+function updateDonut() {
+  const circ = 2 * Math.PI * 46;
+  const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+  const catTotals = {};
+  const colors = { '科研': '#4d9375', '文献阅读': '#f08c4b', '生活': '#6b98d4' };
+
+  sessions.filter(s => s.end && s.start >= todayStart.getTime()).forEach(s => {
+    const cat = s.category || '科研';
+    catTotals[cat] = (catTotals[cat] || 0) + (s.end - s.start);
+  });
+  if (running && sessions.length > 0 && !sessions[sessions.length-1].end) {
+    const s = sessions[sessions.length-1];
+    catTotals[s.category || '科研'] = (catTotals[s.category || '科研'] || 0) + (Date.now() - s.start);
+  }
+
+  const total = Object.values(catTotals).reduce((a,b)=>a+b,0) || 1;
+  let offset = 0;
+  const cats = Object.keys(catTotals);
+  const donutEls = ['donut1','donut2','donut3'];
+  const colorList = ['#4d9375','#f08c4b','#6b98d4'];
+
+  donutEls.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (i < cats.length) {
+      const frac = catTotals[cats[i]] / total;
+      const dash = frac * circ;
+      el.style.stroke = colorList[i];
+      el.setAttribute('stroke-dasharray', `${dash} ${circ - dash}`);
+      el.setAttribute('stroke-dashoffset', -offset);
+    } else {
+      el.setAttribute('stroke-dasharray', '0 289');
+    }
+    if (i < cats.length) offset += (catTotals[cats[i]] / total) * circ;
+  });
+
+  // Legend
+  const legend = document.getElementById('donutLegend');
+  const legendNames = ['科研项目','探索学习','文献阅读'];
+  legend.innerHTML = cats.map((cat, i) => {
+    const mins = Math.round(catTotals[cat] / 60000);
+    const h = Math.floor(mins/60), m = mins%60;
+    const pct = Math.round(catTotals[cat]/total*100);
+    return `<div class="legend-item"><div class="legend-dot" style="background:${colorList[i]}"></div><div class="legend-name">${cat}</div><div class="legend-pct">${pct}% · ${h}h${m}m</div></div>`;
+  }).join('') || `<div class="legend-item"><div class="legend-dot" style="background:#4d9375"></div><div class="legend-name">暂无记录</div><div class="legend-pct">—</div></div>`;
+}
+
+// ── Manual add ──
+function addManual() {
+  const name = prompt('任务名称：', '深度工作');
+  if (!name) return;
+  const startStr = prompt('开始时间（如 09:30）：', '09:00');
+  const endStr = prompt('结束时间（如 11:00）：', '10:00');
+  if (!startStr || !endStr) return;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const [sh,sm] = startStr.split(':').map(Number);
+  const [eh,em] = endStr.split(':').map(Number);
+  const start = today.getTime() + (sh*60+sm)*60000;
+  const end   = today.getTime() + (eh*60+em)*60000;
+  sessions.push({ name, category: currentCategory, start, end, color: '#fde8e4' });
+  const dur = Math.round((end-start)/60000);
+  elapsedSec += dur * 60;
+  saveData();
+  updateTimerDisplay();
+  renderTimeline();
+  updateDonut();
+}
+
+function saveData() {
+  try {
+    localStorage.setItem('phd_sessions', JSON.stringify(sessions.slice(-200)));
+    localStorage.setItem('phd_meals', JSON.stringify(meals.slice(-50)));
+    localStorage.setItem('phd_exercises', JSON.stringify(exercises.slice(-50)));
+  } catch(e) {}
+}
+
+// ── Init ──
+function init() {
+  // Restore today's sessions elapsed
+  const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+  const todaySessions = sessions.filter(s => s.end && s.start >= todayStart.getTime());
+  elapsedSec = Math.round(todaySessions.reduce((a,s) => a + (s.end-s.start), 0) / 1000);
+
+  // Restore counts
+  document.getElementById('mealCount').textContent = meals.length + ' 条';
+  const totalEx = exercises.reduce((a,b)=>a+(b.mins||0),0);
+  if (totalEx) document.getElementById('exCount').textContent = totalEx + 'min';
+
+  updateTimerDisplay();
+  renderTimeline();
+  updateDonut();
+  calcSleep();
+
+  // Refresh timeline every minute
+  setInterval(renderTimeline, 60000);
+}
+
+init();
+</script>
+</body>
+</html>
